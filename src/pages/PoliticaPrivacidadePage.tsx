@@ -56,8 +56,8 @@ export function PoliticaPrivacidadePage() {
             </Link>
             <div className="artbody">
               <PolicyDocument
-                text={content.politicas.privacidadeTexto}
-                onChange={(update) => setPolitica('privacidadeTexto', update)}
+                text={content.politicas.privacidadeVigente}
+                onChange={(update) => setPolitica('privacidadeVigente', update)}
               />
             </div>
           </div>

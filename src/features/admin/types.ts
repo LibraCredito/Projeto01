@@ -60,7 +60,8 @@ export type SiteContent = {
   midias: SiteMedia
   videos: { homeYoutubeOrUrl: string; depoimentoYoutubeOrUrl: string }
   politicas: {
-    privacidadeTexto: string
+    /** Texto de dezembro/2026. A chave antiga `privacidadeTexto` guarda a versão anterior e não é mais lida. */
+    privacidadeVigente: string
     privacidadeEyebrow: string
     privacidadeTitulo: string
     privacidadeLead: string

@@ -76,6 +76,9 @@ export function RateCompare() {
   return (
     <div className="cmpgrid">
       <div className="cmpgrid-chart">
+        <div className="rchart-head" aria-hidden>
+          Juros ao mês, por modalidade
+        </div>
         <div
           ref={chartRef}
           className={go ? 'rchart go' : 'rchart'}
@@ -110,7 +113,7 @@ export function RateCompare() {
         </div>
         <p className="rchart-src">
           Taxas médias de mercado ao mês nas demais modalidades (Banco Central, ago/2026).
-          Condições da Libra: a partir de 1,19% ao mês + IPCA, em até 180 meses, com crédito de
+          Condições da Libra: a partir de 1,19% ao mês + IPCA, de 36 a 240 meses, com crédito de
           até 50% do valor do imóvel.
         </p>
       </div>

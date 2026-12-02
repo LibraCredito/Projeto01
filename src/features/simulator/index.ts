@@ -1,2 +1,2 @@
-/** Simulador de crédito — lógica a ser migrada da planilha V00. */
-export {}
+export { JUROS_PADRAO, simularPedido, SimuladorRecusou, type Simulacao } from './motor'
+export { useSimulacao } from './useSimulacao'

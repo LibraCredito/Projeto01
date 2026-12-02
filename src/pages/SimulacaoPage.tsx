@@ -4,13 +4,16 @@ import { Button } from '@/components/ui/Button'
 import { CityField } from '@/features/simulator/CityField'
 import { Wrap } from '@/components/ui/Wrap'
 import { enviarSimulacao, SimulacaoFormError, textoEspera, textoMotivo, type SimulacaoRecente } from '@/features/simulator/api'
-import { simular, type ResultadoSimulacao } from '@/features/simulator/simular'
+import { JUROS_PADRAO, type PedidoSimulacao } from '@/features/simulator/motor'
+import { useSimulacao } from '@/features/simulator/useSimulacao'
 import { cn } from '@/lib/utils'
 
 const MIN_IMOVEL = 200_000
 const MIN_CRED = 100_000
 const LTV = 0.5
-const JUROS_PERCENTUAL = 1.19
+const PRAZO_MIN = 36
+const PRAZO_MAX = 240
+const WHATSAPP_URL = 'https://api.whatsapp.com/send/?phone=551640099494&text&type=phone_number&app_absent=0'
 
 type Urgency = 'imediata' | 'semanas' | 'meses' | 'pesquisando' | null
 type Amort = 'price' | 'sac'
@@ -25,6 +28,10 @@ function formatMoney(n: number) {
 
 function formatMoneyDec(n: number) {
   return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+}
+
+function formatPct(n: number) {
+  return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 function parseMoney(v: string) {
@@ -49,12 +56,6 @@ function maskCep(value: string) {
   const d = onlyDigits(value).slice(0, 8)
   if (d.length <= 5) return d
   return `${d.slice(0, 5)}-${d.slice(5)}`
-}
-
-function dataLocalISO() {
-  const hoje = new Date()
-  const z = (n: number) => String(n).padStart(2, '0')
-  return `${hoje.getFullYear()}-${z(hoje.getMonth() + 1)}-${z(hoje.getDate())}`
 }
 
 function BikeBadge() {
@@ -102,8 +103,8 @@ export function SimulacaoPage() {
   const [saldoStr, setSaldoStr] = useState('')
 
   const [amountStr, setAmountStr] = useState('')
-  const [prazo, setPrazo] = useState(120)
-  const [carencia, setCarencia] = useState(0)
+  const [prazoStr, setPrazoStr] = useState('120')
+  const [prazoAviso, setPrazoAviso] = useState('')
   const [amort, setAmort] = useState<Amort>('price')
 
   const [nome, setNome] = useState('')
@@ -119,6 +120,8 @@ export function SimulacaoPage() {
   const imovel = parseMoney(imovelStr)
   const saldo = parseMoney(saldoStr)
   const amount = parseMoney(amountStr)
+  const prazoDigitado = Number(prazoStr) || 0
+  const prazo = prazoDigitado ? Math.min(PRAZO_MAX, Math.max(PRAZO_MIN, prazoDigitado)) : 0
 
   const limite = imovel * LTV
   const liquido = Math.max(0, limite - (financiado === 'sim' ? saldo : 0))
@@ -127,24 +130,19 @@ export function SimulacaoPage() {
   const saldoBloqueia =
     financiado === 'sim' && imovel >= MIN_IMOVEL && saldo > 0 && saldo > liquido * 0.6 + 0.01
 
-  const estimate = useMemo<ResultadoSimulacao | null>(() => {
-    if (creditoFinal < MIN_CRED || belowMinImovel || saldoBloqueia) return null
-    return simular({
+  const pedido = useMemo<PedidoSimulacao | null>(() => {
+    if (creditoFinal < MIN_CRED || belowMinImovel || saldoBloqueia || !prazo) return null
+    return {
       vlrImovel: imovel,
       valorSolicitado: creditoFinal,
-      jurosPercentual: JUROS_PERCENTUAL,
       numeroParcelas: prazo,
-      carencia,
+      carencia: 0,
       amortizacao: amort === 'price' ? 'PRICE' : 'SAC',
-      dataContrato: dataLocalISO(),
-    })
-  }, [imovel, creditoFinal, prazo, carencia, amort, belowMinImovel, saldoBloqueia])
+    }
+  }, [imovel, creditoFinal, prazo, amort, belowMinImovel, saldoBloqueia])
 
-  const parcelaMeio = useMemo(() => {
-    if (!estimate) return 0
-    const cobradas = estimate.linhas.filter((linha) => linha.parcelaFinal > 0)
-    return cobradas[Math.floor(cobradas.length / 2)]?.parcelaFinal ?? 0
-  }, [estimate])
+  const { simulacao: estimate, recusa } = useSimulacao(pedido)
+  const parcelaMeio = estimate?.parcelaMeio ?? 0
 
   useEffect(() => {
     const digits = onlyDigits(cep)
@@ -181,7 +179,31 @@ export function SimulacaoPage() {
     numero.trim().length > 0 &&
     !saldoBloqueia
 
-  const step3Ok = creditoFinal >= MIN_CRED && !belowMinImovel && !saldoBloqueia
+  const step3Ok =
+    creditoFinal >= MIN_CRED && prazo > 0 && !recusa && !belowMinImovel && !saldoBloqueia
+
+  function ajustarPrazo(n: number) {
+    const ajustado = Math.min(PRAZO_MAX, Math.max(PRAZO_MIN, n))
+    setPrazoStr(String(ajustado))
+    setPrazoAviso(
+      `Ajustamos para ${ajustado} meses: o prazo vai de ${PRAZO_MIN} a ${PRAZO_MAX} meses.`,
+    )
+  }
+
+  function onPrazoChange(value: string) {
+    const digits = onlyDigits(value).slice(0, 3)
+    const n = Number(digits)
+    if (n > PRAZO_MAX) {
+      ajustarPrazo(n)
+      return
+    }
+    setPrazoStr(digits)
+    setPrazoAviso('')
+  }
+
+  function onPrazoBlur() {
+    if (prazoDigitado && prazoDigitado < PRAZO_MIN) ajustarPrazo(prazoDigitado)
+  }
 
   function go(n: number) {
     setStep(n)
@@ -203,8 +225,8 @@ export function SimulacaoPage() {
     setFinanciado('nao')
     setSaldoStr('')
     setAmountStr('')
-    setPrazo(120)
-    setCarencia(0)
+    setPrazoStr('120')
+    setPrazoAviso('')
     setAmort('price')
     setNome('')
     setTel('')
@@ -303,7 +325,7 @@ export function SimulacaoPage() {
           Vamos falar de <span className="em">valores</span>.
         </>
       ),
-      lead: 'Crédito de até 50% do valor do imóvel, em até 180 meses, com taxa a partir de 1,19% ao mês + IPCA.',
+      lead: 'Crédito de até 50% do valor do imóvel, de 36 a 240 meses, com taxa a partir de 1,19% ao mês + IPCA.',
     },
     {
       title: (
@@ -493,28 +515,28 @@ export function SimulacaoPage() {
                       />
                     </div>
                     <div className="fcard">
-                      <label>Em quantos meses?</label>
-                      <select
-                        value={prazo}
-                        onChange={(e) => setPrazo(Number(e.target.value))}
-                      >
-                        <option value={60}>60 meses</option>
-                        <option value={120}>120 meses</option>
-                        <option value={180}>180 meses</option>
-                      </select>
+                      <label htmlFor="sim-prazo">Em quantos meses?</label>
+                      <input
+                        id="sim-prazo"
+                        inputMode="numeric"
+                        maxLength={3}
+                        placeholder="De 36 a 240"
+                        value={prazoStr}
+                        onChange={(e) => onPrazoChange(e.target.value)}
+                        onBlur={onPrazoBlur}
+                        aria-describedby={prazoAviso ? 'sim-prazo-aviso' : undefined}
+                      />
                     </div>
-                    <div className="fcard">
-                      <label>Carência</label>
-                      <select
-                        value={carencia}
-                        onChange={(e) => setCarencia(Number(e.target.value))}
+                    {prazoAviso ? (
+                      <div
+                        id="sim-prazo-aviso"
+                        className="full whint warn"
+                        role="status"
+                        style={{ margin: '-4px 0 0' }}
                       >
-                        <option value={0}>Sem carência</option>
-                        <option value={1}>1 mês</option>
-                        <option value={2}>2 meses</option>
-                        <option value={3}>3 meses</option>
-                      </select>
-                    </div>
+                        {prazoAviso}
+                      </div>
+                    ) : null}
                     <div className="fcard full">
                       <label>Valor final do crédito (ajustado ao limite)</label>
                       <input
@@ -551,9 +573,7 @@ export function SimulacaoPage() {
                       </button>
                     </div>
                     <div className="simr-label">1ª parcela a partir de</div>
-                    <div className="simr-value">
-                      {estimate ? formatMoneyDec(estimate.primeiraParcela) : '—'}
-                    </div>
+                    <div className="simr-value">{estimate ? formatMoneyDec(estimate.primeiraParcela) : '—'}</div>
                     {estimate ? (
                       <div className="sac-evo">
                         <div className="sev">
@@ -591,27 +611,37 @@ export function SimulacaoPage() {
                       ) : null}
                       <div className="simr-row">
                         <span>Líquido para você</span>
-                        <b>{liquido > 0 ? formatMoney(Math.min(creditoFinal, liquido)) : '—'}</b>
+                        <b>
+                          {estimate
+                            ? formatMoney(estimate.valorLiberado)
+                            : liquido > 0
+                              ? formatMoney(Math.min(creditoFinal, liquido))
+                              : '—'}
+                        </b>
                       </div>
                       <div className="simr-row">
                         <span>(+) Custas, impostos, seguros e avaliação</span>
                         <b>
                           {estimate
-                            ? formatMoney(estimate.saldoInicial - creditoFinal)
+                            ? formatMoney(estimate.valorCredito - estimate.valorLiberado)
                             : '—'}
                         </b>
                       </div>
                     </div>
                     <div className="simr-note" style={{ marginTop: 14 }}>
                       Parcelas calculadas pelo sistema{' '}
-                      {amort === 'price' ? 'Price' : 'SAC'}, taxa de {JUROS_PERCENTUAL.toLocaleString('pt-BR')}%
-                      ao mês
-                      {carencia > 0 ? ` e carência de ${carencia} ${carencia === 1 ? 'mês' : 'meses'}` : ''}.
-                      {estimate
-                        ? ` CET estimado ${estimate.cetMensal.replace('.', ',')}% a.m. e ${estimate.cetAnual.replace('.', ',')}% a.a.`
+                      {amort === 'price' ? 'Price' : 'SAC'}, taxa de{' '}
+                      {(estimate?.taxaMensal ?? JUROS_PADRAO).toLocaleString('pt-BR')}% ao mês.
+                      {estimate && estimate.cetMensal !== null && estimate.cetAnual !== null
+                        ? ` CET estimado ${formatPct(estimate.cetMensal)}% a.m. e ${formatPct(estimate.cetAnual)}% a.a.`
                         : ''}{' '}
                       Estimativa — valores finais sujeitos a análise.
                     </div>
+                  </div>
+
+                  <div className={cn('simneg', recusa && 'show')} role="alert">
+                    <b>Poxa, com esses valores não conseguimos simular.</b>
+                    {recusa}
                   </div>
 
                   <div className="wnav">
@@ -724,11 +754,17 @@ export function SimulacaoPage() {
               Simulação enviada!
             </h3>
             <p>
-              Recebemos a sua simulação. Nossa equipe vai te chamar em breve para apresentar a
-              proposta do seu jeito. 💙
+              Nossa equipe vai te chamar em breve para apresentar a proposta do seu jeito. Mas,
+              você já pode entrar em contato clicando no link abaixo. 💙
             </p>
-            <Button variant="blue" arrow onClick={reiniciar}>
-              Combinado
+            <a className="btn-whats" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35M12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.31l-.34-.2-3.57.94.95-3.48-.22-.36a9.4 9.4 0 0 1-1.44-5.02c0-5.2 4.24-9.43 9.44-9.43 2.52 0 4.89.98 6.67 2.77a9.37 9.37 0 0 1 2.76 6.67c0 5.2-4.24 9.43-9.44 9.43m8.03-17.46A11.27 11.27 0 0 0 12.05.72C5.79.72.7 5.8.7 12.06c0 2 .52 3.95 1.52 5.67L.6 23.6l6.02-1.58a11.3 11.3 0 0 0 5.42 1.38h.01c6.25 0 11.34-5.09 11.35-11.35 0-3.03-1.18-5.88-3.32-8.02" />
+              </svg>
+              Falar com a Libra no WhatsApp
+            </a>
+            <Button variant="ghost-d" onClick={reiniciar}>
+              Fechar
             </Button>
           </div>
         </div>

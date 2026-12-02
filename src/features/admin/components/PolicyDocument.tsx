@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef, type MouseEvent } from 'react'
 import { useAdmin } from '@/features/admin/AdminProvider'
 import { richText } from '@/features/admin/utils/formatPlainText'
 import {
+  LABEL_LINE,
   parsePolicy,
   serializePolicy,
   type PolicyBlock,
@@ -67,7 +68,12 @@ function RichText({
         if (!editing || !el || !el.isConnected) return
         const selection = window.getSelection()
         if (selection && el.contains(selection.anchorNode)) selection.removeAllRanges()
-        const next = plainFrom(el).replace(/\s*\n\s*/g, ' ').trim()
+        const next = plainFrom(el)
+          .split(/\s*\n\s*/)
+          .filter(Boolean)
+          .map((line, i) => (i === 0 ? line : `${LABEL_LINE.test(line) ? '\n' : ' '}${line}`))
+          .join('')
+          .trim()
         if (next !== value) onCommit(next)
         else if (el.innerHTML !== html) el.innerHTML = html
       }}

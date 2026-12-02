@@ -840,10 +840,13 @@ img {
 
 .cmp-note {
   text-align: center;
-  max-width: 36rem;
-  margin: 34px auto 0;
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 16px;
+  max-width: 40rem;
+  margin: 52px auto 0;
+  padding-top: 30px;
+  border-top: 1px solid rgba(246, 241, 230, 0.16);
+  color: #fff;
+  font-size: 18px;
+  line-height: 1.55;
 }
 
 .manifesto {
@@ -1482,7 +1485,7 @@ img {
 }
 
 .rlab {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: rgba(246, 241, 230, 0.88);
   text-align: right;
@@ -1540,8 +1543,10 @@ img {
 }
 
 .rval small {
-  font-size: 12px;
-  opacity: 0.85;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--cream);
 }
 
 .rlibra .rlab,
@@ -1551,7 +1556,8 @@ img {
 
 .rlibra .rlab span {
   display: block;
-  font-size: 10.5px;
+  margin-top: 2px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -1615,29 +1621,57 @@ img {
 }
 
 .rlibra .rval {
-  font-size: 27px;
+  font-size: 24px;
+  color: var(--gold);
 }
 
 .rchart-src {
   font-size: 12.5px;
+  line-height: 1.55;
   color: rgba(246, 241, 230, 0.92);
-  margin: 20px 0 0;
+  margin: auto 0 0;
+  padding-top: 18px;
+  border-top: 1px solid rgba(246, 241, 230, 0.16);
 }
 
 .cmpgrid {
   display: grid;
-  grid-template-columns: 1.08fr 0.92fr;
-  gap: 56px;
-  align-items: start;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 48px;
+  align-items: stretch;
 }
 
 .cmpgrid > * {
   min-width: 0;
 }
 
+.cmpgrid-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding: 30px 32px 26px;
+  border-radius: 22px;
+  background: rgba(11, 31, 63, 0.24);
+  border: 1px solid rgba(246, 241, 230, 0.14);
+}
+
+.rchart-head {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgba(246, 241, 230, 0.92);
+}
+
+.cmpgrid .rrow {
+  grid-template-columns: 150px 1fr;
+}
+
 .cmpvideo {
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  gap: 22px;
 }
 
 .cmpvideo iframe,
@@ -1653,7 +1687,6 @@ img {
 
 .cv-stage {
   position: relative;
-  order: 1;
   min-width: 0;
 }
 
@@ -1687,8 +1720,7 @@ img {
 }
 
 .cv-call {
-  order: 2;
-  margin: 20px 0 0;
+  margin: 0;
 }
 
 .cv-th .sh-play {
@@ -2895,6 +2927,7 @@ img {
   display: flex;
   flex-direction: column;
   padding: 22px;
+  overflow-y: auto;
   transform: translateY(-102%);
   transition: transform 0.32s cubic-bezier(0.4, 0, 0.1, 1);
 }
@@ -2948,6 +2981,11 @@ img {
 }
 
 /* brasil */
+.br-sec h2 {
+  font-size: 24px;
+  line-height: 1.03;
+}
+
 .br-grid {
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
@@ -3295,6 +3333,34 @@ img {
   justify-content: center;
 }
 
+.btn-whats {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 15px 22px;
+  border-radius: 999px;
+  background: #25d366;
+  color: #0b3d1f;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(37, 211, 102, 0.35);
+  transition: background 0.2s, transform 0.2s;
+}
+
+.btn-whats:hover {
+  background: #1ebe5b;
+  transform: translateY(-1px);
+}
+
+.btn-whats:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 3px;
+}
+
 h1,
 h2,
 h3,
@@ -3439,13 +3505,23 @@ h3,
     grid-template-columns: 1fr 1fr;
   }
 
-  .rrow {
+  .rrow,
+  .cmpgrid .rrow {
     grid-template-columns: 1fr;
     gap: 7px;
   }
 
   .rlab {
     text-align: left;
+  }
+
+  .cmpgrid-chart {
+    padding: 24px 20px 20px;
+  }
+
+  .cmp-note {
+    font-size: 16.5px;
+    margin-top: 40px;
   }
 
   .shwrap {

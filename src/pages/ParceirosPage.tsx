@@ -30,6 +30,24 @@ function maskCnpj(value: string) {
   return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12)}`
 }
 
+function cnpjValido(value: string) {
+  const d = value.replace(/\D/g, '')
+  if (d.length !== 14 || /^(\d)\1+$/.test(d)) return false
+  const digito = (base: string) => {
+    let soma = 0
+    let peso = base.length - 7
+    for (const c of base) {
+      soma += Number(c) * peso--
+      if (peso < 2) peso = 9
+    }
+    const resto = soma % 11
+    return resto < 2 ? 0 : 11 - resto
+  }
+  const d1 = digito(d.slice(0, 12))
+  const d2 = digito(d.slice(0, 12) + d1)
+  return d.endsWith(`${d1}${d2}`)
+}
+
 function maskPhone(value: string) {
   const digits = value.replace(/\D/g, '').slice(0, 11)
   if (digits.length <= 2) return digits.length ? `(${digits}` : ''
@@ -43,6 +61,7 @@ type FieldErrors = {
   tel: boolean
   cidade: boolean
   ramo: boolean
+  cnpj: boolean
 }
 
 const EMPTY_ERRORS: FieldErrors = {
@@ -51,6 +70,7 @@ const EMPTY_ERRORS: FieldErrors = {
   tel: false,
   cidade: false,
   ramo: false,
+  cnpj: false,
 }
 
 export function ParceirosPage() {
@@ -99,6 +119,7 @@ export function ParceirosPage() {
       tel: tel.replace(/\D/g, '').length < 10,
       cidade: !cidade.trim(),
       ramo: !ramoId,
+      cnpj: !cnpjValido(cnpj),
     }
     setErrors(next)
     const ok = !Object.values(next).some(Boolean)
@@ -115,6 +136,7 @@ export function ParceirosPage() {
       tel: blob.includes('telefone'),
       cidade: blob.includes('cidade'),
       ramo: blob.includes('ramo'),
+      cnpj: blob.includes('cnpj'),
     })
   }
 
@@ -134,7 +156,7 @@ export function ParceirosPage() {
         email: email.trim(),
         telefone: tel,
         cidade: cidade.trim(),
-        cnpj: cnpj.trim() || undefined,
+        cnpj: cnpj.trim(),
         ramoId: Number(ramoId),
       })
 
@@ -333,14 +355,22 @@ export function ParceirosPage() {
               ) : null}
             </div>
             <div className="pfield">
-              <label htmlFor="p-cnpj">CNPJ (opcional)</label>
+              <label htmlFor="p-cnpj">CNPJ</label>
               <input
                 id="p-cnpj"
                 inputMode="numeric"
+                className={cn(errors.cnpj && 'err')}
+                aria-invalid={errors.cnpj || undefined}
+                aria-describedby={errors.cnpj ? 'p-cnpj-erro' : undefined}
                 value={cnpj}
                 onChange={(e) => setCnpj(maskCnpj(e.target.value))}
                 placeholder="00.000.000/0000-00"
               />
+              {errors.cnpj ? (
+                <span id="p-cnpj-erro" className="whint warn">
+                  {cnpj.trim() ? 'Confere o CNPJ? Esse número não é válido.' : 'Informe o CNPJ da empresa.'}
+                </span>
+              ) : null}
             </div>
             <div className="pfield">
               <label htmlFor="p-cidade">Cidade / UF</label>

@@ -12,6 +12,7 @@ export function richText(s: string): string {
       /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g,
       '<a href="mailto:$1">$1</a>',
     )
+    .replace(/\n/g, '<br>')
 }
 
 function capsish(l: string): boolean {

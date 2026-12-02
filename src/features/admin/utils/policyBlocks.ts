@@ -13,7 +13,7 @@ function capsish(line: string): boolean {
 }
 
 function tituloSolto(line: string): boolean {
-  return line.length <= 70 && line.split(/\s+/).length <= 6 && !/[.,;]$/.test(line)
+  return line.length <= 70 && line.split(/\s+/).length <= 6 && !/[.,;:]$/.test(line)
 }
 
 const TABLE_MARK = '[tabela]'
@@ -57,11 +57,20 @@ function groupsOf(txt: string): string[][] {
   return groups
 }
 
+/** Linha que começa com rótulo em negrito (`**E-mail:** ...`) fica em linha própria. */
+export const LABEL_LINE = /^\*\*[^*\n]+:\*\*/
+
+function joinParagraph(lines: string[]): string {
+  return lines
+    .map((line, index) => (index === 0 ? line : `${LABEL_LINE.test(line) ? '\n' : ' '}${line}`))
+    .join('')
+}
+
 function pushRest(lines: string[], out: PolicyBlock[]) {
   let paragraph: string[] = []
   const flush = () => {
     if (!paragraph.length) return
-    out.push({ type: 'paragraph', text: paragraph.join(' ') })
+    out.push({ type: 'paragraph', text: joinParagraph(paragraph) })
     paragraph = []
   }
   for (let i = 0; i < lines.length; i++) {

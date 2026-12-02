@@ -304,6 +304,29 @@ export const PARCEIROS_DEFAULTS: Record<string, string> = {
   modalCta: 'Combinado',
 }
 
+export const SIMULACAO_DEFAULTS: Record<string, string> = {
+  step1TitleBefore: 'Simule um',
+  step1TitleEm: 'crédito',
+  step1TitleAfter: 'com seu imóvel em garantia.',
+  step1Lead:
+    'Sua casa abre portas para um crédito justo de verdade. Leva 2 minutos, é grátis e não afeta o seu score.',
+  step2TitleBefore: 'Agora, sobre o seu',
+  step2TitleEm: 'imóvel',
+  step2TitleAfter: '.',
+  step2Lead:
+    'É ele que garante as menores taxas do mercado. Digite o CEP que a gente encontra o endereço para você.',
+  step3TitleBefore: 'Vamos falar de',
+  step3TitleEm: 'valores',
+  step3TitleAfter: '.',
+  step3Lead:
+    'Crédito de até 50% do valor do imóvel, de 36 a 240 meses, com taxa a partir de 1,19% ao mês + IPCA.',
+  step4TitleBefore: 'Última etapa,',
+  step4TitleEm: 'prometemos',
+  step4TitleAfter: '.',
+  step4Lead:
+    'Seus dados para enviarmos a proposta — e você escolhe se quer atendimento automático ou humano.',
+}
+
 export function createDefaultSiteContent(): SiteContent {
   const now = new Date().toISOString()
   return {
@@ -353,6 +376,7 @@ export function createDefaultSiteContent(): SiteContent {
       aLibra: { ...ALIBRA_DEFAULTS },
       parceiros: { ...PARCEIROS_DEFAULTS },
       blog: { ...BLOG_DEFAULTS },
+      simulacao: { ...SIMULACAO_DEFAULTS },
     },
     depoimentos: TESTIMONIALS.map((t) => ({
       name: t.name,
@@ -407,6 +431,7 @@ export function mergeSiteContent(remote: SiteContent): SiteContent {
       aLibra: { ...ALIBRA_DEFAULTS, ...remote.paginas?.aLibra },
       parceiros: { ...PARCEIROS_DEFAULTS, ...remote.paginas?.parceiros },
       blog: { ...defaults.paginas.blog, ...remote.paginas?.blog },
+      simulacao: { ...SIMULACAO_DEFAULTS, ...remote.paginas?.simulacao },
     },
     depoimentos: (
       remote.depoimentos?.length > 0 ? remote.depoimentos : defaults.depoimentos

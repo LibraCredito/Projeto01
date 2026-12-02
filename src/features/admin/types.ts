@@ -74,6 +74,7 @@ export type SiteContent = {
     aLibra: Record<string, string>
     parceiros: Record<string, string>
     blog: Record<string, string>
+    simulacao: Record<string, string>
   }
   depoimentos: Array<{ name: string; location: string; quote: string; image: string }>
   /** Links do YouTube dos shorts do blog. No máximo 10. */

@@ -125,7 +125,7 @@ export function RateCompare() {
             minutos, você entende.
           </p>
         </div>
-        <div className="cv-stage">
+        <div className={playing ? 'cv-stage is-playing' : 'cv-stage'}>
           {playing ? (
             <iframe
               title="Por que essa conta muda tudo"

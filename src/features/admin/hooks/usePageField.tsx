@@ -7,6 +7,7 @@ import {
   HOME_DEFAULTS,
   PARCEIROS_DEFAULTS,
   PORQUE_DEFAULTS,
+  SIMULACAO_DEFAULTS,
 } from '@/features/admin/defaults/siteContent'
 import type { SiteContent } from '@/features/admin/types'
 
@@ -19,6 +20,7 @@ const PAGE_DEFAULTS: Record<PageKey, Record<string, string>> = {
   aLibra: ALIBRA_DEFAULTS,
   parceiros: PARCEIROS_DEFAULTS,
   blog: BLOG_DEFAULTS,
+  simulacao: SIMULACAO_DEFAULTS,
 }
 
 export function setPageField(

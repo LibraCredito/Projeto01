@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
 import { CityField } from '@/features/simulator/CityField'
 import { Wrap } from '@/components/ui/Wrap'
+import { SIMULACAO_DEFAULTS } from '@/features/admin/defaults/siteContent'
+import { usePageField } from '@/features/admin/hooks/usePageField'
 import { enviarSimulacao, SimulacaoFormError, textoEspera, textoMotivo, type SimulacaoRecente } from '@/features/simulator/api'
 import { JUROS_PADRAO, type PedidoSimulacao } from '@/features/simulator/motor'
 import { useSimulacao } from '@/features/simulator/useSimulacao'
@@ -88,6 +90,7 @@ const URGENCY_OPTS: { id: NonNullable<Urgency>; label: string; hint: string; esc
 ]
 
 export function SimulacaoPage() {
+  const { Field: F, content } = usePageField('simulacao')
   const [step, setStep] = useState(1)
   const [urgency, setUrgency] = useState<Urgency>(null)
 
@@ -302,40 +305,9 @@ export function SimulacaoPage() {
     }
   }
 
-  const leftCopy = [
-    {
-      title: (
-        <>
-          Simule um <span className="em">crédito</span> com seu imóvel em garantia.
-        </>
-      ),
-      lead: 'Sua casa abre portas para um crédito de verdade justo. Leva 2 minutos, é grátis e não afeta o seu score.',
-    },
-    {
-      title: (
-        <>
-          Agora, sobre o seu <span className="em">imóvel</span>.
-        </>
-      ),
-      lead: 'É ele que garante as menores taxas do mercado. Digite o CEP que a gente encontra o endereço para você.',
-    },
-    {
-      title: (
-        <>
-          Vamos falar de <span className="em">valores</span>.
-        </>
-      ),
-      lead: 'Crédito de até 50% do valor do imóvel, de 36 a 240 meses, com taxa a partir de 1,19% ao mês + IPCA.',
-    },
-    {
-      title: (
-        <>
-          Última etapa, <span className="em">prometemos</span>.
-        </>
-      ),
-      lead: 'Seus dados para enviarmos a proposta — e você escolhe se quer atendimento automático ou humano.',
-    },
-  ][step - 1]
+  const passo = `step${step}`
+  const tituloDepois = content.paginas.simulacao?.[`${passo}TitleAfter`] ?? SIMULACAO_DEFAULTS[`${passo}TitleAfter`] ?? ''
+  const espacoDepois = /^[.,;:!?]/.test(tituloDepois) ? '' : ' '
 
   const espera = recente ? textoEspera(recente) : null
   const motivo = recente ? textoMotivo(recente.motivo) : null
@@ -351,8 +323,12 @@ export function SimulacaoPage() {
               </div>
               <div className="wpane on">
                 <div className="wstepn">Passo {step}/4</div>
-                <h1>{leftCopy.title}</h1>
-                <p>{leftCopy.lead}</p>
+                <h1 key={passo}>
+                  <F k={`${passo}TitleBefore`} /> <F k={`${passo}TitleEm`} className="em" />
+                  {espacoDepois}
+                  <F k={`${passo}TitleAfter`} />
+                </h1>
+                <F key={`${passo}-lead`} k={`${passo}Lead`} as="p" multiline />
               </div>
               <div className="wprog">
                 {[1, 2, 3, 4].map((i) => (
